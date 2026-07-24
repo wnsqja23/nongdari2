@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>관리자 · 하나님 나라 여권</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<style>
+@font-face{font-family:'Paperlogy';src:url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-4Regular.woff2') format('woff2');font-weight:400;font-display:swap;}
+@font-face{font-family:'Paperlogy';src:url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-6SemiBold.woff2') format('woff2');font-weight:600;font-display:swap;}
+:root{
+  --navy:#16223F; --navy-deep:#0D1730; --gold:#C9A227; --gold-light:#E8CD7A;
+  --cream:#F6F1E4; --card:#FFFDF6; --ink:#22314B; --ink-soft:#5B6478; --line:#DCD3B8;
+  --team1:#A6342A; --team2:#2E6F55; --team3:#2B4C7E; --team4:#8B5E22;
+}
+*{box-sizing:border-box;}
+body{margin:0; background:var(--cream); font-family:'Paperlogy','Noto Sans KR',sans-serif; color:var(--ink);}
+
+#gate{
+  min-height:100vh; display:flex; align-items:center; justify-content:center; background:var(--navy); flex-direction:column; gap:16px;
+}
+#gate h1{color:var(--gold-light); font-size:18px; font-weight:600; margin:0;}
+#gate form{display:flex; gap:8px;}
+#gate input{
+  padding:10px 14px; border-radius:6px; border:1px solid #3A4A6E; background:#1E2C4E; color:#fff; font-size:14px; width:200px;
+}
+#gate button{
+  padding:10px 18px; border-radius:6px; border:none; background:var(--gold); color:var(--navy-deep); font-weight:600; cursor:pointer;
+}
+#gate .err{color:#E88; font-size:12.5px; min-height:16px;}
+
+#app{display:none; max-width:1100px; margin:0 auto; padding:20px 16px 60px;}
+.topbar{display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; flex-wrap:wrap; gap:10px;}
+.topbar h1{font-size:20px; font-weight:600; color:var(--navy); margin:0;}
+.topbar .actions{display:flex; gap:8px; align-items:center; font-size:12.5px; color:var(--ink-soft);}
+.topbar button{
+  padding:7px 14px; border-radius:20px; border:1px solid var(--line); background:var(--card); cursor:pointer; font-size:12.5px; font-family:inherit;
+}
+
+.team-group{margin-bottom:26px; background:var(--card); border:1px solid var(--line); border-radius:10px; overflow:hidden;}
+.team-head{
+  display:flex; justify-content:space-between; align-items:center; padding:10px 16px; color:#fff; font-weight:600; font-size:14px;
+}
+.team-head span{font-size:11.5px; font-weight:400; opacity:0.9;}
+.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; padding:14px;}
+.ph{
+  border:1px solid var(--line); border-radius:8px; overflow:hidden; cursor:pointer; background:#fff;
+}
+.ph img{width:100%; height:110px; object-fit:cover; display:block;}
+.ph .meta{padding:6px 8px; font-size:10.5px; color:var(--ink-soft); line-height:1.4;}
+.ph .meta b{color:var(--ink); font-size:11.5px; display:block;}
+.empty{padding:24px; text-align:center; color:var(--ink-soft); font-size:13px;}
+
+.lightbox{
+  position:fixed; inset:0; background:rgba(8,12,22,0.92); display:none; align-items:center; justify-content:center;
+  z-index:300; padding:28px; cursor:zoom-out;
+}
+.lightbox.show{display:flex;}
+.lightbox img{max-width:100%; max-height:88%; border-radius:10px; box-shadow:0 14px 44px rgba(0,0,0,.55); cursor:default;}
+.lightbox-cap{position:absolute; bottom:24px; left:0; right:0; text-align:center; color:#EDEFF3; font-size:13px;}
+.lightbox-close{
+  position:absolute; top:18px; right:20px; width:38px; height:38px; border-radius:50%;
+  background:rgba(255,255,255,0.14); color:#fff; display:flex; align-items:center; justify-content:center; font-size:20px; cursor:pointer;
+}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <h1>관리자 암호를 입력하세요</h1>
+  <form id="gate-form">
+    <input type="password" id="gate-input" placeholder="암호" autocomplete="off">
+    <button type="submit">입장</button>
+  </form>
+  <div class="err" id="gate-err"></div>
+</div>
+
+<div id="app">
+  <div class="topbar">
+    <h1>📷 미션 사진 관리자 페이지</h1>
+    <div class="actions">
+      <span id="last-updated"></span>
+      <button onclick="load()">새로고침</button>
+    </div>
+  </div>
+  <div id="content"></div>
+</div>
+
+<div class="lightbox" id="lightbox" onclick="closeLightbox()">
+  <div class="lightbox-close" onclick="closeLightbox()">✕</div>
+  <img id="lightbox-img" src="" alt="" onclick="event.stopPropagation()">
+  <div class="lightbox-cap" id="lightbox-cap"></div>
+</div>
+
+<script>
+const teamColors = {'1조':'#A6342A','2조':'#2E6F55','3조':'#2B4C7E','4조':'#8B5E22'};
+let ADMIN_KEY = sessionStorage.getItem('admin_key') || '';
+
+document.getElementById('gate-form').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const val = document.getElementById('gate-input').value.trim();
+  if(!val) return;
+  ADMIN_KEY = val;
+  const ok = await load();
+  if(ok){
+    sessionStorage.setItem('admin_key', ADMIN_KEY);
+    document.getElementById('gate').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+  } else {
+    document.getElementById('gate-err').textContent = '암호가 올바르지 않습니다.';
+  }
+});
+
+async function load(){
+  try{
+    const res = await fetch('/api/photos?key=' + encodeURIComponent(ADMIN_KEY));
+    if(res.status === 401){ return false; }
+    const data = await res.json();
+    render(data.items || []);
+    document.getElementById('last-updated').textContent = '마지막 갱신 ' + new Date().toLocaleTimeString('ko-KR');
+    return true;
+  } catch(err){
+    console.error(err);
+    return false;
+  }
+}
+
+function render(items){
+  const byTeam = {};
+  items.forEach(it=>{
+    if(!byTeam[it.team]) byTeam[it.team] = [];
+    byTeam[it.team].push(it);
+  });
+
+  const teams = Object.keys(byTeam).sort();
+  const content = document.getElementById('content');
+
+  if(teams.length === 0){
+    content.innerHTML = '<div class="empty">아직 업로드된 사진이 없어요.</div>';
+    return;
+  }
+
+  content.innerHTML = teams.map(team=>{
+    const photos = byTeam[team];
+    const color = teamColors[team] || '#5B6478';
+    const cards = photos.map(p=>{
+      const time = p.uploadedAt ? new Date(p.uploadedAt).toLocaleTimeString('ko-KR') : '';
+      const cap = `${team} · ${p.stage}번 · ${p.station}`;
+      return `
+        <div class="ph" onclick="openLightbox('${p.url}', '${cap.replace(/'/g,"")}')">
+          <img src="${p.url}" alt="${p.station}" loading="lazy">
+          <div class="meta"><b>${p.stage}번 · ${p.station}</b>${time}</div>
+        </div>`;
+    }).join('');
+    return `
+      <div class="team-group">
+        <div class="team-head" style="background:${color}">${team} <span>${photos.length}/5 업로드됨</span></div>
+        <div class="grid">${cards}</div>
+      </div>`;
+  }).join('');
+}
+
+function openLightbox(src, cap){
+  document.getElementById('lightbox-img').src = src;
+  document.getElementById('lightbox-cap').textContent = cap;
+  document.getElementById('lightbox').classList.add('show');
+}
+function closeLightbox(){
+  document.getElementById('lightbox').classList.remove('show');
+}
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape') closeLightbox(); });
+
+// 자동 로그인 (세션에 저장된 암호가 있으면)
+(async ()=>{
+  if(ADMIN_KEY){
+    const ok = await load();
+    if(ok){
+      document.getElementById('gate').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+    } else {
+      sessionStorage.removeItem('admin_key');
+    }
+  }
+})();
+
+// 20초마다 자동 새로고침 (관리자 화면이 열려있을 때만)
+setInterval(()=>{
+  if(document.getElementById('app').style.display === 'block') load();
+}, 20000);
+</script>
+
+</body>
+</html>
