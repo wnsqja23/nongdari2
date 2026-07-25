@@ -6,6 +6,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@400;700&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <style>
 @font-face{font-family:'Paperlogy';src:url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-4Regular.woff2') format('woff2');font-weight:400;font-display:swap;}
 @font-face{font-family:'Paperlogy';src:url('https://fastly.jsdelivr.net/gh/projectnoonnu/2408-3@1.0/Paperlogy-6SemiBold.woff2') format('woff2');font-weight:600;font-display:swap;}
@@ -44,6 +46,15 @@
   .toolbar .spacer{flex:1;}
   .toolbar .print-btn{background:var(--team1); border-color:var(--team1); font-weight:700;}
 
+  .admin-overview{max-width:980px; margin:28px auto; padding:0 18px;}
+  .admin-overview h2{font-family:'Paperlogy'; color:var(--navy); font-size:24px; margin:0 0 8px;}
+  .admin-overview p{margin:0 0 18px; color:var(--ink-soft); font-size:14px;}
+  .admin-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:12px;}
+  .admin-card{background:var(--card); border:1px solid var(--line); border-top:6px solid var(--team-color); border-radius:8px; padding:18px;}
+  .admin-card b{display:block; font-family:'Paperlogy'; font-size:18px; color:var(--navy);}
+  .admin-card span{display:block; margin-top:9px; font-size:14px; color:var(--ink-soft);}
+  .admin-card strong{font-family:'Paperlogy'; font-size:28px; color:var(--team-color);}
+
   .sheet{
     width:210mm; min-height:297mm; margin:24px auto; background:var(--cream);
     box-shadow:0 6px 24px rgba(0,0,0,0.25); position:relative; display:none; overflow:hidden;
@@ -51,10 +62,9 @@
   .sheet.show{display:block;}
 
   .cover{
-    background:var(--navy); color:var(--gold-light); padding:38px 16mm 30px;
-    position:relative; overflow:hidden; text-align:center;
-    min-height:280px; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:none; padding:0; position:relative; overflow:hidden; min-height:0; display:block;
   }
+  .main-banner{display:block; width:100%; height:auto;}
   .cover .swirl{position:absolute; inset:0; width:100%; height:100%;}
   .cover .content{position:relative; z-index:2; display:flex; flex-direction:column; align-items:center;}
   .emblem{width:74px; height:74px; flex:none; margin-bottom:14px;}
@@ -116,48 +126,60 @@
 
   .missions{display:flex; flex-direction:column; gap:8px;}
   .mission{
-    display:flex; gap:12px; background:var(--card); border:1px solid var(--line);
-    border-radius:8px; padding:11px 14px; align-items:flex-start; transition:background .3s, border-color .3s;
+    display:flex; gap:10px; background:var(--card); border:1px solid var(--line);
+    border-radius:8px; padding:9px 14px; align-items:center; transition:background .3s, border-color .3s;
   }
   .mission.done{background:#FBF3E0; border-color:var(--gold);}
-  .stamp-slot{flex:none; width:104px; height:104px; position:relative;}
+  .stamp-slot{flex:none; width:82px; height:82px; position:relative;}
   .stamp-slot input[type=file]{position:absolute; width:1px; height:1px; opacity:0; pointer-events:none;}
   .stamp-slot label{
     display:block; position:relative; width:100%; height:100%; border-radius:50%; cursor:pointer;
-    overflow:hidden; background:#fff;
+    overflow:hidden; background:#fff; isolation:isolate;
+    -webkit-mask-image:-webkit-radial-gradient(circle, #fff 100%, #000 100%);
+    mask-image:radial-gradient(circle, #fff 100%, #000 100%);
   }
   .stamp-photo{
     position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0;
-    transition:opacity .25s;
+    filter:brightness(1.3) saturate(0.55) blur(0.6px); transition:opacity .25s;
   }
-  .stamp-photo.show{opacity:1;}
+  .stamp-photo.show{opacity:0.42;}
   .stamp-guide{
     position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
-    gap:3px; border:1.5px dashed var(--line); border-radius:50%; color:var(--ink-soft); background:var(--card);
+    gap:2px; border:1.5px dashed var(--line); border-radius:50%; color:var(--ink-soft); background:var(--card);
   }
-  .stamp-guide svg{width:26px; height:26px; opacity:0.7;}
-  .stamp-guide span{font-size:9px; line-height:1.2; text-align:center; padding:0 6px;}
-
-  .m-body{flex:1; min-width:0; padding-top:2px;}
+  .stamp-guide svg{width:22px; height:22px; opacity:0.7;}
+  .stamp-guide span{font-size:8px; line-height:1.2; text-align:center; padding:0 6px;}
+  .stamp-ink{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none;}
+  .stamp-ink img{width:100%; height:100%; object-fit:contain; opacity:0; mix-blend-mode:multiply; transform:scale(2.2) rotate(-16deg);}
+  .stamp-ink.animate img{animation:stampPress .5s cubic-bezier(.25,1.6,.4,1) forwards;}
+  .stamp-ink.settled img{opacity:1; transform:scale(1) rotate(-8deg);}
+  @keyframes stampPress{
+    0%{opacity:0; transform:scale(2.2) rotate(-16deg);}
+    55%{opacity:1; transform:scale(0.82) rotate(-9deg);}
+    75%{transform:scale(1.1) rotate(-7deg);}
+    100%{opacity:1; transform:scale(1) rotate(-8deg);}
+  }
+  .stamp-save{
+    position:absolute; right:-2px; bottom:-2px; width:24px; height:24px; border-radius:50%;
+    background:var(--navy); color:#fff; border:2px solid var(--card); display:none; align-items:center;
+    justify-content:center; font-size:0; cursor:pointer; z-index:5; padding:0;
+  }
+  .stamp-save.show{display:flex;}
+  .stamp-save svg{width:13px; height:13px;}
+  .m-stamp-wrap{flex:none; width:82px; height:82px;}
+  .m-body{flex:1; min-width:0;}
   .m-body .m-title{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap;}
   .m-body .m-title b{font-family:'Paperlogy'; font-weight:600; font-size:14.5px; color:var(--navy);}
   .m-body .m-title span{font-size:10px; color:var(--ink-soft);}
-  .m-pose-line{
-    display:flex; align-items:flex-start; gap:7px; font-family:'Gaegu'; font-weight:700; font-size:13px;
-    color:var(--ink); line-height:1.45; margin-top:5px;
-  }
-  .m-pose-line .tag{
-    flex:none; font-family:'Noto Sans KR'; font-weight:700; font-size:9.5px; color:#fff;
-    border-radius:4px; padding:2px 7px; margin-top:1px; white-space:nowrap;
-  }
-  .tag-cam{background:var(--navy);}
-  .tag-team{background:var(--team1);}
+  .m-pose{font-family:'Gaegu'; font-weight:700; font-size:13px; color:var(--ink); margin-top:2px; line-height:1.35;}
+  .m-pose::before{content:'\1F4F8  '; font-family:'Noto Sans KR';}
   .m-ref{
     flex:none; width:88px; height:88px; object-fit:cover; border-radius:8px; border:1px solid var(--line);
-    cursor:pointer; transition:transform .15s; margin-top:2px;
+    cursor:pointer; transition:transform .15s;
   }
   .m-ref:hover{transform:scale(1.04);}
   .m-ref:active{transform:scale(0.97);}
+  .m-ref-link{display:none;}
 
   .lightbox{
     position:fixed; inset:0; background:rgba(8,12,22,0.92); display:none;
@@ -174,21 +196,12 @@
     background:rgba(255,255,255,0.14); color:#fff; display:flex; align-items:center; justify-content:center;
     font-size:20px; cursor:pointer;
   }
-  .m-stamp-target{flex:none; width:68px; height:68px; position:relative; margin-top:2px;}
-  .ring-guide{
-    position:absolute; inset:0; border:1.5px dashed var(--line); border-radius:50%;
-    display:flex; align-items:center; justify-content:center; font-size:9px; color:var(--ink-soft);
+  .m-sign{flex:none; width:60px; font-size:8.5px; color:var(--ink-soft); text-align:center;}
+  .m-sign .check{
+    width:26px; height:26px; margin:0 auto 3px; border-radius:50%; border:1.5px solid var(--line);
+    display:flex; align-items:center; justify-content:center; font-size:13px; color:var(--line); transition:all .3s;
   }
-  .stamp-ink{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none;}
-  .stamp-ink svg{width:100%; height:100%; opacity:0; transform:scale(2.2) rotate(-16deg);}
-  .stamp-ink.animate svg{animation:stampPress .5s cubic-bezier(.25,1.6,.4,1) forwards;}
-  .stamp-ink.settled svg{opacity:1; transform:scale(1) rotate(-8deg);}
-  @keyframes stampPress{
-    0%{opacity:0; transform:scale(2.2) rotate(-16deg);}
-    55%{opacity:1; transform:scale(0.82) rotate(-9deg);}
-    75%{transform:scale(1.1) rotate(-7deg);}
-    100%{opacity:1; transform:scale(1) rotate(-8deg);}
-  }
+  .mission.done .m-sign .check{border-color:var(--gold); color:var(--gold); background:#FBF3E0;}
 
   .finish{
     margin-top:10px; background:#9AA0AC; color:#fff; border-radius:8px;
@@ -220,19 +233,31 @@
     .toolbar b{width:100%; margin-right:0;}
     .toolbar button{padding:8px 12px;}
     .sheet{width:100%; min-height:0; margin:0; box-shadow:none;}
-    .cover{padding:28px 16px 22px; min-height:0;}
+    .cover{padding:0; min-height:0;}
     .cover h1{font-size:19px;}
     .emblem{width:58px; height:58px;}
     .below-cover{flex-direction:column; gap:6px; align-items:flex-start; padding:10px 16px;}
     .team-chip{align-self:flex-start;}
-    .body-pad{padding:12px 14px 20px;}
+    .body-pad{padding:12px 6px 20px;}
     .bio-grid{grid-template-columns:1fr;}
-    .mission{flex-wrap:wrap;}
-    .stamp-slot{width:84px; height:84px;}
-    .m-body{width:calc(100% - 96px);}
-    .m-ref{width:64px; height:64px; margin-left:96px; margin-top:8px;}
-    .m-stamp-target{width:56px; height:56px; margin-top:8px;}
+    .mission{position:relative; flex-wrap:nowrap; gap:10px; padding:13px 12px 15px; align-items:flex-start;}
+    .stamp-slot{position:relative; width:60px; height:60px;}
+    .m-body{display:block; width:auto; flex:1; min-width:0;}
+    .m-body .m-title{width:auto; min-height:0; margin-left:0; gap:5px; align-content:normal;}
+    .m-body .m-title b{font-size:15px;}
+    .m-body .m-title span{font-size:10.5px;}
+    .m-pose{width:auto; font-size:12.5px; line-height:1.5; letter-spacing:-0.15px; margin-top:4px;}
+    .m-ref{display:none;}
+    .m-ref-link{
+      display:inline-flex; align-items:center; border:1px solid var(--line); border-radius:10px;
+      padding:2px 6px; background:transparent; color:var(--ink-soft); font:500 9px 'Noto Sans KR'; cursor:pointer;
+    }
+    .m-sign{display:none;}
     .finish{flex-direction:column; align-items:flex-start;}
+    .admin-overview{margin:18px auto; padding:0 12px;}
+    .admin-overview h2{font-size:20px;}
+    .admin-grid{grid-template-columns:1fr 1fr; gap:8px;}
+    .admin-card{padding:14px;}
   }
 
   @media print{
@@ -246,13 +271,12 @@
 <body>
 
 <div class="toolbar">
-  <b>하나님 나라 여권</b>
+  <b>살아가요, 하나님 나라</b>
   <div class="spacer"></div>
   <button data-t="0" class="tabbtn active">1조</button>
   <button data-t="1" class="tabbtn">2조</button>
   <button data-t="2" class="tabbtn">3조</button>
   <button data-t="3" class="tabbtn">4조</button>
-  <button class="print-btn" onclick="window.print()">전체 인쇄</button>
 </div>
 
 <div id="sheets"></div>
@@ -264,6 +288,18 @@
 </div>
 
 <script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAmacXwQ8mKABNZv-AR0i3iJzMToyNdUOQ",
+  authDomain: "nongdari-73d22.firebaseapp.com",
+  databaseURL: "https://nongdari-73d22-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "nongdari-73d22",
+  storageBucket: "nongdari-73d22.firebasestorage.app",
+  messagingSenderId: "947854597856",
+  appId: "1:947854597856:web:5eec1e5967e843a6047a85"
+};
+firebase.initializeApp(firebaseConfig);
+const progressRef = firebase.database().ref('progress');
+
 const teamColors = ['#A6342A','#2E6F55','#2B4C7E','#8B5E22'];
 const teamNames = ['1조','2조','3조','4조'];
 
@@ -277,24 +313,19 @@ const refImg = {
 
 const stations = [
   {name:'농다리', sub:'천년의 돌다리를 건너다',
-   cam:'카메라 가까이에서 팀원 한 명의 신발을 벗어 크게 들기',
-   team:'나머지 팀원은 저 멀리서 그 신발 안에 쏙 들어간 것처럼 서기',
+   pose:'팀원 한 명의 신발을 벗어 카메라 가까이에 크게 들고, 나머지 팀원들은 저 멀리서 그 신발 안에 쏙 들어간 것처럼 보이게 서서 찰칵 (원근법 트릭샷)',
    ref: refImg.boot},
   {name:'용고개 성황당', sub:'전설이 깃든 서낭당',
-   cam:'카메라 가까이에서 한 명이 가방을 멘 듯 몸을 틀어 서기',
-   team:'나머지 팀원은 멀리서 그 가방 위에 올라탄 것처럼 서기',
+   pose:'한 명은 카메라 가까이에서 가방을 멘 듯 몸을 틀어 서고, 나머지 팀원들은 멀리서 그 가방 위에 올라탄 것처럼 보이게 서기 (원근법 트릭샷)',
    ref: refImg.backpack},
   {name:'황토 맨발숲길', sub:'맨발로 걷는 흙길',
-   cam:'카메라 가까이에서 한 명이 입을 크게 벌리기',
-   team:'나머지 팀원은 숲길에 한 줄로 서서 입 속으로 빨려 들어가는 자세',
+   pose:'한 명은 카메라 가까이에서 입을 크게 벌리고, 나머지 팀원들은 숲길을 따라 한 줄로 서서 그 입 속으로 빨려 들어가는 표정과 자세로 찰칵',
    ref: refImg.eating},
   {name:'흔들다리 (하늘다리)', sub:'초평호 위 구름다리를 건너다',
-   cam:'카메라 가까이에서 한 명이 입으로 바람을 부는 포즈',
-   team:'나머지 팀원은 다리 위에 한 줄로 서서 바람에 날아가듯 쓰러지는 포즈',
+   pose:'한 명은 카메라 가까이에서 입으로 바람을 부는 포즈, 나머지 팀원들은 다리 위에 도미노처럼 한 줄로 서서 바람에 날아가듯 쓰러지는 포즈',
    ref: refImg.blow},
   {name:'닭 소원돌탑', sub:'닭이 앉은 돌탑',
-   cam:'한 명이 위에서 폰을 들고 촬영',
-   team:'나머지 팀원은 돌탑 앞 바닥에 둥글게 누워 손을 맞잡고 십자가 모양 만들기',
+   pose:'돌탑 앞 바닥에 팀원 전체가 머리를 안쪽으로 모아 둥글게 눕고, 손을 맞잡아 십자가(별) 모양 만들기 - 한 명이 위에서 내려찍기',
    ref: refImg.cross}
 ];
 
@@ -358,7 +389,7 @@ function miniMap(order, color){
     const x = marginX + stepX*(i+1); const y = h/2 + (i%2===0 ? -26 : 26);
     pts.push({x, y, label: order[i].seq, sub: order[i].name});
   }
-  pts.push({x:w - marginX + 36, y:h/2, label:'\uB3C4\uCC29', sub:'공연장'});
+  pts.push({x:w - marginX + 36, y:h/2, label:'\uB3C4\uCC29', sub:'비밀 목적지'});
   let path = 'M ' + pts.map(p=>p.x+' '+p.y).join(' L ');
   let dots = '';
   pts.forEach((p,i)=>{
@@ -389,33 +420,25 @@ function buildSheet(teamIdx){
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.4"/></svg>
             <span>사진 업로드</span>
           </div>
-          <input type="file" accept="image/*" capture="environment" onchange="handleUpload(this,'${uid}','${teamIdx}','${teamNames[teamIdx]}','${s.seq}','${encodeURIComponent(s.name)}')">
+          <div class="stamp-ink" id="ink-${uid}"><img src="assets/하나님나라-스탬프.png" alt="하나님 나라 스탬프"></div>
+          <input type="file" accept="image/*" capture="environment" onchange="handleUpload(this,'${uid}','${teamIdx}')">
         </label>
+        <button type="button" class="stamp-save" id="save-${uid}" onclick="saveToGallery(event,'${uid}')" aria-label="사진 갤러리에 저장">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+        </button>
       </div>
       <div class="m-body">
-        <div class="m-title"><b>${s.name}</b><span>${s.sub}</span></div>
-        <div class="m-pose-line"><span class="tag tag-cam">📷 카메라</span>${s.cam}</div>
-        <div class="m-pose-line"><span class="tag tag-team">🙋 팀원</span>${s.team}</div>
+        <div class="m-title"><b>${s.name}</b><span>${s.sub}</span><button type="button" class="m-ref-link" onclick="openLightbox('${s.ref}','${s.name} 미션 예시')">예시 보기</button></div>
+        <div class="m-pose">${s.pose}</div>
       </div>
       <img class="m-ref" src="${s.ref}" alt="예시 사진" onclick="openLightbox('${s.ref}','${s.name} 미션 예시')">
-      <div class="m-stamp-target" id="stamptarget-${uid}">
-        <div class="ring-guide" id="ring-${uid}">완료</div>
-        <div class="stamp-ink" id="ink-${uid}">${stampSVG(s.name.split(' ')[0], s.seq, color, uid)}</div>
-      </div>
+      <div class="m-sign"><div class="check" id="check-${uid}">✓</div>완료</div>
     </div>
   `;}).join('');
 
   return `
   <div class="sheet ${teamIdx===0?'show':''}" id="sheet-${teamIdx}">
-    <div class="cover">
-      ${swirlSVG()}
-      <div class="content">
-        <div class="emblem">${emblemSVG()}</div>
-        <h1>하나님 나라 여권</h1>
-        <p class="sub-en">kingdom of god<br>passport</p>
-        <div class="chip-icon">${chipIconSVG()}</div>
-      </div>
-    </div>
+    <div class="cover"><img class="main-banner" src="assets/메인-배너.png" alt="살아가요, 하나님 나라"></div>
     <div class="below-cover">
       <div class="cover-num">PASSPORT No. GK-2026-${String(teamIdx+1).padStart(4,'0')}</div>
       <div class="team-chip" style="background:${color}">${teamNames[teamIdx]}<span>TRAVEL PARTY</span></div>
@@ -491,14 +514,60 @@ function closeLightbox(){
 }
 document.addEventListener('keydown', e=>{ if(e.key === 'Escape') closeLightbox(); });
 
-document.getElementById('sheets').innerHTML = [0,1,2,3].map(buildSheet).join('');
+const route = location.hash.replace('#','');
+const teamMatch = route.match(/^team=([1-4])$/);
+const isAdmin = route === 'admin';
+const selectedTeam = teamMatch ? Number(teamMatch[1]) - 1 : 0;
+const visibleTeams = isAdmin ? [] : [0,1,2,3];
+
+function adminDashboard(){
+  return `<section class="admin-overview">
+    <h2>전체 조 진행 현황</h2>
+    <p>각 조가 완료한 미션 수를 실시간으로 확인하세요.</p>
+    <div class="admin-grid">${[0,1,2,3].map(i=>`<div class="admin-card" style="--team-color:${teamColors[i]}"><b>${teamNames[i]}</b><span>완료 미션</span><strong id="admin-progress-${i}">0 / 5</strong></div>`).join('')}</div>
+  </section>`;
+}
+
+const sheetsEl = document.getElementById('sheets');
+if(isAdmin) sheetsEl.insertAdjacentHTML('beforebegin', adminDashboard());
+sheetsEl.innerHTML = visibleTeams.map(buildSheet).join('');
+document.querySelectorAll('.sheet').forEach(sheet=>sheet.classList.remove('show'));
+if(!isAdmin) document.getElementById('sheet-'+selectedTeam).classList.add('show');
 
 const progress = {0:new Set(),1:new Set(),2:new Set(),3:new Set()};
+const uploadedFiles = {};
+function updateAdminDashboard(){
+  [0,1,2,3].forEach(i=>{
+    const el = document.getElementById('admin-progress-'+i);
+    if(el) el.textContent = progress[i].size+' / 5';
+  });
+}
 
-function handleUpload(input, uid, teamIdx, teamName, stage, stationEnc){
+function applyDoneVisual(uid){
+  const card = document.getElementById('mission-'+uid);
+  if(!card || card.classList.contains('done')) return;
+  card.classList.add('done');
+  const chk = document.getElementById('check-'+uid);
+  if(chk) chk.textContent = '✓';
+  const ink = document.getElementById('ink-'+uid);
+  if(ink){ ink.classList.remove('animate'); ink.classList.add('settled'); }
+}
+
+progressRef.on('value', snapshot => {
+  const data = snapshot.val() || {};
+  [0,1,2,3].forEach(i=>{
+    progress[i] = new Set(Object.keys(data[i] || {}));
+    updateFinish(i);
+  });
+  if(!isAdmin){
+    Object.keys(data[selectedTeam] || {}).forEach(applyDoneVisual);
+  }
+});
+
+function handleUpload(input, uid, teamIdx){
   const file = input.files && input.files[0];
   if(!file) return;
-  const station = decodeURIComponent(stationEnc || '');
+  uploadedFiles[uid] = file;
   const reader = new FileReader();
   reader.onload = function(e){
     const photo = document.getElementById('photo-'+uid);
@@ -513,20 +582,39 @@ function handleUpload(input, uid, teamIdx, teamName, stage, stationEnc){
     setTimeout(()=>{ ink.classList.add('settled'); }, 520);
 
     document.getElementById('mission-'+uid).classList.add('done');
-    const ring = document.getElementById('ring-'+uid);
-    if(ring) ring.style.display = 'none';
+    document.getElementById('check-'+uid).textContent = '✓';
+    const saveBtn = document.getElementById('save-'+uid);
+    if(saveBtn) saveBtn.classList.add('show');
 
     progress[teamIdx].add(uid);
     updateFinish(teamIdx);
 
-    // 서버에도 업로드 (실패해도 로컬 진행에는 영향 없음)
-    fetch('/api/upload', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({ team: teamName, stage: stage, station: station, dataUrl: e.target.result })
-    }).catch(err => console.warn('서버 저장 실패(로컬 표시는 정상):', err));
+    progressRef.child(teamIdx).child(uid).set(true);
   };
   reader.readAsDataURL(file);
+}
+
+async function saveToGallery(evt, uid){
+  evt.preventDefault();
+  evt.stopPropagation();
+  const file = uploadedFiles[uid];
+  if(!file) return;
+  if(navigator.canShare && navigator.canShare({files:[file]})){
+    try{
+      await navigator.share({files:[file], title:'하나님 나라 여권 사진'});
+      return;
+    }catch(err){
+      if(err && err.name === 'AbortError') return;
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = ('하나님나라_'+uid+'.jpg');
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(()=>URL.revokeObjectURL(url), 4000);
 }
 
 function updateFinish(teamIdx){
@@ -536,6 +624,8 @@ function updateFinish(teamIdx){
   const title = document.getElementById('finish-title-'+teamIdx);
   const msg = document.getElementById('finish-msg-'+teamIdx);
   const p = document.getElementById('progress-'+teamIdx);
+  updateAdminDashboard();
+  if(!box) return;
   if(p) p.textContent = n+'/5';
   if(n >= 5){
     box.classList.add('unlocked');
@@ -547,6 +637,16 @@ function updateFinish(teamIdx){
     num.textContent = '🔒';
     title.textContent = '최종 목적지 잠금 중';
   }
+}
+
+const toolbarTitle = document.querySelector('.toolbar b');
+const tabButtons = document.querySelectorAll('.tabbtn');
+if(isAdmin){
+  toolbarTitle.textContent = '살아가요, 하나님 나라 · 관리자';
+  tabButtons.forEach(btn=>btn.style.display='none');
+}else{
+  toolbarTitle.textContent = '살아가요, 하나님 나라';
+  tabButtons.forEach(btn=>btn.classList.toggle('active', Number(btn.dataset.t) === selectedTeam));
 }
 
 document.querySelectorAll('.tabbtn').forEach(btn=>{
